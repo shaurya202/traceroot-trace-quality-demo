@@ -1,0 +1,38 @@
+{
+  "trace_id": "mock-missing-token-cost-003",
+  "service": "billing-summarizer",
+  "description": "LLM spans exist, but one lacks both token and cost metadata and the second has input tokens only with no output/total tokens or cost.",
+  "spans": [
+    {
+      "span_id": "sp-root-21",
+      "parent_span_id": null,
+      "name": "POST /api/summarize",
+      "kind": "server",
+      "attributes": {
+        "http.method": "POST",
+        "http.route": "/api/summarize"
+      }
+    },
+    {
+      "span_id": "sp-llm-22",
+      "parent_span_id": "sp-root-21",
+      "name": "anthropic.messages",
+      "kind": "llm",
+      "attributes": {
+        "gen_ai.system": "anthropic",
+        "gen_ai.request.model": "claude-3-5-sonnet"
+      }
+    },
+    {
+      "span_id": "sp-llm-23",
+      "parent_span_id": "sp-root-21",
+      "name": "openai.chat.completions",
+      "kind": "llm",
+      "attributes": {
+        "gen_ai.system": "openai",
+        "gen_ai.request.model": "gpt-4o-mini",
+        "gen_ai.usage.input_tokens": 180
+      }
+    }
+  ]
+}

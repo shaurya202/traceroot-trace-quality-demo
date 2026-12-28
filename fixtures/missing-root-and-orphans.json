@@ -1,0 +1,39 @@
+{
+  "trace_id": "mock-missing-root-orphans-004",
+  "service": "async-worker",
+  "description": "Broken trace context: no root span exists, two spans reference missing parent IDs from an upstream service that was not exported.",
+  "spans": [
+    {
+      "span_id": "sp-orphan-31",
+      "parent_span_id": "sp-dropped-parent-00",
+      "name": "worker.process_ticket",
+      "kind": "internal",
+      "attributes": {
+        "queue.name": "tickets"
+      }
+    },
+    {
+      "span_id": "sp-llm-32",
+      "parent_span_id": "sp-orphan-31",
+      "name": "openai.chat.completions",
+      "kind": "llm",
+      "attributes": {
+        "gen_ai.system": "openai",
+        "gen_ai.request.model": "gpt-4o-mini",
+        "gen_ai.usage.input_tokens": 220,
+        "gen_ai.usage.output_tokens": 64,
+        "gen_ai.usage.cost": 0.00007
+      }
+    },
+    {
+      "span_id": "sp-orphan-33",
+      "parent_span_id": "sp-missing-gateway-99",
+      "name": "POST https://hooks.invalid/notify",
+      "kind": "client",
+      "attributes": {
+        "http.method": "POST",
+        "http.url": "https://hooks.invalid/notify"
+      }
+    }
+  ]
+}

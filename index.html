@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Traceroot Onboarding Trace-Quality Demo (Local Prototype)</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3ea;
+      --text: #18202c;
+      --muted: #586577;
+      --accent: #2457c5;
+      --accent-soft: #edf2ff;
+      --ok-bg: #ecfdf3;
+      --ok-border: #86efac;
+      --ok-text: #166534;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --err-text: #991b1b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+    header {
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .proto-badge {
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #c7d7fe;
+      font-weight: 500;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      min-width: 0;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      font-weight: 650;
+    }
+    .fixture-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    button, .file-label {
+      font-family: inherit;
+      font-size: 0.84rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .file-label:hover { background: #f0f3f7; }
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: #1d46a3; }
+    textarea {
+      width: 100%;
+      min-height: 360px;
+      resize: vertical;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fbfcfd;
+      color: var(--text);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    input[type="file"] { display: none; }
+    .banner {
+      border-radius: 8px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .banner.all-clear {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+    .banner.issues {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+    .banner.warnings-only {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .banner strong { display: block; font-size: 0.98rem; margin-bottom: 2px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 520px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fbfcfd;
+    }
+    .metric .label { font-size: 0.75rem; color: var(--muted); }
+    .metric .value { font-size: 1.05rem; font-weight: 650; font-family: var(--mono); }
+    .finding {
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .finding.error { border-left-color: #dc2626; }
+    .finding.warning { border-left-color: #d97706; }
+    .finding-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      margin-bottom: 4px;
+    }
+    .pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+    .pill.error { background: var(--err-bg); color: var(--err-text); }
+    .pill.warning { background: var(--warn-bg); color: var(--warn-text); }
+    .pill.role-llm { background: #ede9fe; color: #5b21b6; }
+    .pill.role-http { background: #e0f2fe; color: #075985; }
+    .pill.role-root { background: var(--ok-bg); color: var(--ok-text); }
+    .pill.role-orphan { background: var(--err-bg); color: var(--err-text); }
+    .finding-code { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); overflow-wrap: anywhere; }
+    .finding p { margin: 4px 0; font-size: 0.87rem; }
+    .fix-box {
+      margin-top: 6px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      font-size: 0.84rem;
+      color: #1e3a8a;
+    }
+    .affected {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; white-space: nowrap; }
+    td.mono { font-family: var(--mono); font-size: 0.78rem; white-space: nowrap; }
+    td.span-name { overflow-wrap: anywhere; min-width: 140px; }
+    .roles { display: flex; flex-wrap: wrap; gap: 4px; }
+    .parse-error {
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 650;
+      margin: 14px 0 6px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Traceroot Onboarding Trace-Quality Demo</h1>
+        <p class="subtitle">Independent local prototype using mock traces only. No telemetry or external requests.</p>
+      </div>
+      <span class="proto-badge">Prototype · Local Only</span>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Mock Trace Input</h2>
+        <div id="fixture-hint" class="hint">Loading fixtures from local server…</div>
+        <div id="fixture-list" class="fixture-list" role="group" aria-label="Mock trace fixtures"></div>
+        <label for="trace-input" class="hint" style="display:block; margin-bottom:4px;">Trace JSON (edit to test edge cases)</label>
+        <textarea id="trace-input" spellcheck="false" aria-label="Trace JSON input"></textarea>
+        <div class="actions">
+          <button id="run-btn" class="primary" type="button">Run Checks</button>
+          <label class="file-label" for="file-input">Load JSON File</label>
+          <input id="file-input" type="file" accept=".json,application/json">
+        </div>
+      </section>
+
+      <section class="card" aria-live="polite">
+        <h2>Quality Check Results</h2>
+        <div id="results"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="checks.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const { evaluateTrace, isLlmSpan, isHttpSpan } = window.TracerootTraceChecks;
+      const fixtureListEl = document.getElementById('fixture-list');
+      const fixtureHintEl = document.getElementById('fixture-hint');
+      const inputEl = document.getElementById('trace-input');
+      const runBtn = document.getElementById('run-btn');
+      const fileInput = document.getElementById('file-input');
+      const resultsEl = document.getElementById('results');
+
+      let activeBtn = null;
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function renderResult(trace, evaluation) {
+        resultsEl.replaceChildren();
+        const s = evaluation.summary;
+
+        const banner = el('div', 'banner');
+        if (evaluation.status === 'all_clear') {
+          banner.classList.add('all-clear');
+          banner.appendChild(el('strong', '', 'All Clear: Ready for Onboarding'));
+          banner.appendChild(el('span', '', `Trace "${evaluation.traceId}" passed all checks with 0 errors and 0 warnings.`));
+        } else if (s.errorCount > 0) {
+          banner.classList.add('issues');
+          banner.appendChild(el('strong', '', `${s.errorCount} Error(s), ${s.warningCount} Warning(s) Found`));
+          banner.appendChild(el('span', '', `Trace "${evaluation.traceId}" has issues to fix before onboarding passes.`));
+        } else {
+          banner.classList.add('warnings-only');
+          banner.appendChild(el('strong', '', `${s.warningCount} Warning(s) Found`));
+          banner.appendChild(el('span', '', `Trace "${evaluation.traceId}" has warnings worth fixing.`));
+        }
+        resultsEl.appendChild(banner);
+
+        const metrics = el('div', 'metrics');
+        const pairs = [
+          ['Valid Spans', `${s.validSpans}/${s.totalSpans}`],
+          ['Roots / Orphans', `${s.rootSpans} / ${s.orphanSpans}`],
+          ['LLM Spans', String(s.llmSpans)],
+          ['HTTP-Only', `${s.httpOnlySpans} (${Math.round(s.httpOnlyRatio * 100)}%)`],
+        ];
+        for (const [label, value] of pairs) {
+          const box = el('div', 'metric');
+          box.appendChild(el('div', 'label', label));
+          box.appendChild(el('div', 'value', value));
+          metrics.appendChild(box);
+        }
+        resultsEl.appendChild(metrics);
+
+        if (evaluation.findings.length > 0) {
+          resultsEl.appendChild(el('div', 'section-title', 'Findings and Fixes'));
+          for (const f of evaluation.findings) {
+            const card = el('div', `finding ${f.severity}`);
+            const head = el('div', 'finding-head');
+            head.appendChild(el('span', `pill ${f.severity}`, f.severity));
+            head.appendChild(el('strong', '', f.title));
+            head.appendChild(el('span', 'finding-code', f.code));
+            card.appendChild(head);
+            card.appendChild(el('p', '', f.message));
+            if (f.affectedSpanIds.length > 0) {
+              card.appendChild(el('div', 'affected', `Affected: ${f.affectedSpanIds.join(', ')}`));
+            }
+            const fix = el('div', 'fix-box');
+            fix.appendChild(el('strong', '', 'Suggested fix: '));
+            fix.appendChild(document.createTextNode(f.fix));
+            card.appendChild(fix);
+            resultsEl.appendChild(card);
+          }
+        }
+
+        if (trace && typeof trace === 'object' && Array.isArray(trace.spans) && trace.spans.length > 0) {
+          resultsEl.appendChild(el('div', 'section-title', 'Span Breakdown'));
+          const table = el('table');
+          const thead = el('thead');
+          const hr = el('tr');
+          ['Span ID', 'Parent', 'Name', 'Detected Roles'].forEach((h) => hr.appendChild(el('th', '', h)));
+          thead.appendChild(hr);
+          table.appendChild(thead);
+
+          const validIds = new Set();
+          for (const sp of trace.spans) {
+            if (sp && typeof sp === 'object' && typeof sp.span_id === 'string' && sp.span_id.trim()) {
+              validIds.add(sp.span_id.trim());
+            }
+          }
+
+          const tbody = el('tbody');
+          for (const sp of trace.spans) {
+            const tr = el('tr');
+            if (!sp || typeof sp !== 'object' || typeof sp.span_id !== 'string' || !sp.span_id.trim()) {
+              tr.appendChild(el('td', 'mono', '(invalid)'));
+              tr.appendChild(el('td', 'mono', '-'));
+              tr.appendChild(el('td', '', 'Invalid span entry'));
+              const td = el('td');
+              td.appendChild(el('span', 'pill role-orphan', 'invalid'));
+              tr.appendChild(td);
+              tbody.appendChild(tr);
+              continue;
+            }
+            const id = sp.span_id.trim();
+            const parentId =
+              typeof sp.parent_span_id === 'string' && sp.parent_span_id.trim()
+                ? sp.parent_span_id.trim()
+                : null;
+            tr.appendChild(el('td', 'mono', id));
+            tr.appendChild(el('td', 'mono', parentId || '(root)'));
+            tr.appendChild(el('td', 'span-name', typeof sp.name === 'string' ? sp.name : '-'));
+
+            const roleTd = el('td');
+            const roles = el('div', 'roles');
+            if (!parentId) roles.appendChild(el('span', 'pill role-root', 'root'));
+            else if (parentId === id || !validIds.has(parentId)) roles.appendChild(el('span', 'pill role-orphan', 'orphan'));
+            if (isLlmSpan(sp)) roles.appendChild(el('span', 'pill role-llm', 'llm'));
+            else if (isHttpSpan(sp)) roles.appendChild(el('span', 'pill role-http', 'http-only'));
+            if (roles.children.length === 0) roles.appendChild(el('span', 'finding-code', sp.kind || 'span'));
+            roleTd.appendChild(roles);
+            tr.appendChild(roleTd);
+            tbody.appendChild(tr);
+          }
+          table.appendChild(tbody);
+          const tableWrap = el('div', 'table-wrap');
+          tableWrap.appendChild(table);
+          resultsEl.appendChild(tableWrap);
+        }
+      }
+
+      function runCurrentInput() {
+        const raw = inputEl.value;
+        if (!raw.trim()) {
+          resultsEl.replaceChildren(el('div', 'parse-error', 'Paste a mock trace JSON object or select a fixture to run checks.'));
+          return;
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(raw);
+        } catch (err) {
+          resultsEl.replaceChildren(el('div', 'parse-error', `JSON parse error: ${err.message}`));
+          return;
+        }
+        renderResult(parsed, evaluateTrace(parsed));
+      }
+
+      function selectFixture(btn, data) {
+        if (activeBtn) activeBtn.classList.remove('active');
+        btn.classList.add('active');
+        activeBtn = btn;
+        inputEl.value = JSON.stringify(data, null, 2);
+        runCurrentInput();
+      }
+
+      async function loadFixtures() {
+        try {
+          const res = await fetch('/api/fixtures', { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const fixtures = await res.json();
+          fixtureHintEl.textContent = 'Select a mock fixture or edit the JSON below:';
+          fixtures.forEach((fx, idx) => {
+            const btn = el('button', '', fx.name.replace(/\.json$/, ''));
+            btn.type = 'button';
+            btn.addEventListener('click', () => selectFixture(btn, fx.data));
+            fixtureListEl.appendChild(btn);
+            if (idx === 0) selectFixture(btn, fx.data);
+          });
+        } catch (_err) {
+          fixtureHintEl.textContent = 'Opened without the local server. Use "Load JSON File" (from fixtures/) or paste mock trace JSON below.';
+          resultsEl.replaceChildren(el('div', 'hint', 'Run "node server.js" to load fixtures automatically, or pick a JSON file from fixtures/.'));
+        }
+      }
+
+      runBtn.addEventListener('click', runCurrentInput);
+      inputEl.addEventListener('input', () => {
+        if (activeBtn) {
+          activeBtn.classList.remove('active');
+          activeBtn = null;
+        }
+      });
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (activeBtn) {
+            activeBtn.classList.remove('active');
+            activeBtn = null;
+          }
+          inputEl.value = String(reader.result || '');
+          runCurrentInput();
+        };
+        reader.readAsText(file);
+        fileInput.value = '';
+      });
+
+      loadFixtures();
+    })();
+  </script>
+</body>
+</html>

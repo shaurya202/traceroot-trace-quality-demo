@@ -1,0 +1,58 @@
+{
+  "trace_id": "mock-combined-issues-006",
+  "service": "onboarding-sandbox",
+  "description": "Multiple onboarding problems in one trace: missing root, orphan span, LLM span missing token & cost metadata, and 4 of 5 spans (80%) are HTTP-only.",
+  "spans": [
+    {
+      "span_id": "sp-http-51",
+      "parent_span_id": "sp-lost-root-99",
+      "name": "POST /api/agent",
+      "kind": "server",
+      "attributes": {
+        "http.method": "POST",
+        "http.route": "/api/agent"
+      }
+    },
+    {
+      "span_id": "sp-http-52",
+      "parent_span_id": "sp-http-51",
+      "name": "GET /session",
+      "kind": "client",
+      "attributes": {
+        "http.method": "GET",
+        "http.url": "https://internal.invalid/session"
+      }
+    },
+    {
+      "span_id": "sp-http-53",
+      "parent_span_id": "sp-http-51",
+      "name": "GET /profile",
+      "kind": "client",
+      "attributes": {
+        "http.method": "GET",
+        "http.url": "https://internal.invalid/profile"
+      }
+    },
+    {
+      "span_id": "sp-http-54",
+      "parent_span_id": "sp-http-51",
+      "name": "POST https://api.openai.com/v1/chat/completions",
+      "kind": "client",
+      "attributes": {
+        "http.method": "POST",
+        "http.url": "https://api.openai.com/v1/chat/completions"
+      }
+    },
+    {
+      "span_id": "sp-llm-55",
+      "parent_span_id": "sp-http-51",
+      "name": "llm.fallback",
+      "kind": "llm",
+      "attributes": {
+        "gen_ai.system": "openai",
+        "gen_ai.request.model": "gpt-4o-mini",
+        "gen_ai.usage.cost": -0.01
+      }
+    }
+  ]
+}

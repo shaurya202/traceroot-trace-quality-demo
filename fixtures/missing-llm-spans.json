@@ -1,0 +1,36 @@
+{
+  "trace_id": "mock-missing-llm-002",
+  "service": "docs-chatbot",
+  "description": "Missing LLM spans: contains HTTP and tool spans, including a decoy route named /llm-docs, but zero instrumented LLM/GenAI spans.",
+  "spans": [
+    {
+      "span_id": "sp-root-11",
+      "parent_span_id": null,
+      "name": "POST /api/chat",
+      "kind": "server",
+      "attributes": {
+        "http.method": "POST",
+        "http.route": "/api/chat"
+      }
+    },
+    {
+      "span_id": "sp-chain-12",
+      "parent_span_id": "sp-root-11",
+      "name": "retrieve_context",
+      "kind": "internal",
+      "attributes": {
+        "retriever.top_k": 3
+      }
+    },
+    {
+      "span_id": "sp-http-13",
+      "parent_span_id": "sp-chain-12",
+      "name": "GET /llm-docs/index",
+      "kind": "client",
+      "attributes": {
+        "http.method": "GET",
+        "http.url": "https://docs.invalid/llm-docs/index"
+      }
+    }
+  ]
+}
